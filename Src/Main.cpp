@@ -1,8 +1,11 @@
 #include "DxLib.h"
 
+#include <memory>
 #include <iostream>
-#include "Collision/BoxCollider.h"
+
+#include "Collision/Collider.h"
 #include "Collision/CollisionManager.h"
+#include "Collision/BoxCollider.h"
 
 //íËêî(ëSÇƒëÂï∂éöÇ≈èëÇ≠)
 //--------------------------------------
@@ -26,12 +29,12 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreInstance, LPSTR lpCmdLine,
     //ï`âÊÇ∑ÇÈâÊñ Çó†ÇÃâÊñ Ç…ê›íË
     SetDrawScreen(DX_SCREEN_BACK);
 
-    auto box1 = std::make_shared<BoxCollider>(Vector2{ 0, 0 }, Vector2{ 50, 50 });
-    auto box2 = std::make_shared<BoxCollider>(Vector2{ 50, 50 }, Vector2{ 50, 50 });
-    auto box3 = std::make_shared<BoxCollider>(Vector2{ 75, 50 }, Vector2{ 50, 50 });
-    auto box4 = std::make_shared<BoxCollider>(Vector2{ 100, 100 }, Vector2{ 50, 50 });
-    auto box5 = std::make_shared<BoxCollider>(Vector2{ 100, 100 }, Vector2{ 50, 50 });
-    auto box6 = std::make_shared<BoxCollider>(Vector2{ 200, 200 }, Vector2{ 50, 50 });
+    auto box1 = std::make_shared<BoxCollider>(Vector2{ 0, 0 }, Vector2{ 50, 50 }, PhysicsMode::Dynamic);
+    auto box2 = std::make_shared<BoxCollider>(Vector2{ 50, 50 }, Vector2{ 50, 50 }, PhysicsMode::Dynamic);
+    auto box3 = std::make_shared<BoxCollider>(Vector2{ 75, 50 }, Vector2{ 50, 50 }, PhysicsMode::Dynamic);
+    auto box4 = std::make_shared<BoxCollider>(Vector2{ 100, 100 }, Vector2{ 50, 50 }, PhysicsMode::Static);
+    auto box5 = std::make_shared<BoxCollider>(Vector2{ 100, 100 }, Vector2{ 50, 50 }, PhysicsMode::Static);
+    auto box6 = std::make_shared<BoxCollider>(Vector2{ 200, 200 }, Vector2{ 50, 50 }, PhysicsMode::Static);
 
     auto& manager = CollisionManager::Instance();
     manager.AddCollider(box1);
@@ -45,10 +48,14 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreInstance, LPSTR lpCmdLine,
     //----------------------------------
     while (ProcessMessage() == 0)
     {
-        if (CheckHitKey(KEY_INPUT_W)) box1->SetPosition({ box1->GetPosition().x,box1->GetPosition().y - 5 });
-        if (CheckHitKey(KEY_INPUT_S)) box1->SetPosition({ box1->GetPosition().x,box1->GetPosition().y + 5 });
-        if (CheckHitKey(KEY_INPUT_A)) box1->SetPosition({ box1->GetPosition().x - 5 ,box1->GetPosition().y});
-        if (CheckHitKey(KEY_INPUT_D)) box1->SetPosition({ box1->GetPosition().x + 5 ,box1->GetPosition().y});
+        Vector2 Ppos = box1->GetPosition();
+
+        if (CheckHitKey(KEY_INPUT_W)) Ppos.y -= 5;
+        if (CheckHitKey(KEY_INPUT_S)) Ppos.y += 5;
+        if (CheckHitKey(KEY_INPUT_A)) Ppos.x -= 5;
+        if (CheckHitKey(KEY_INPUT_D)) Ppos.x += 5;
+
+        box1->SetPosition(Ppos);
 
         manager.Update();
 
@@ -70,7 +77,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreInstance, LPSTR lpCmdLine,
             box2->GetPosition().y,
             box2->GetPosition().x + box2->GetSize().x,
             box2->GetPosition().y + box2->GetSize().y,
-            0xFF0000,
+            0x00FF00,
             true
         );
 
@@ -79,7 +86,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreInstance, LPSTR lpCmdLine,
             box3->GetPosition().y,
             box3->GetPosition().x + box3->GetSize().x,
             box3->GetPosition().y + box3->GetSize().y,
-            0xFF0000,
+            0x00FF00,
             true
         );
         DrawBox(
@@ -87,7 +94,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreInstance, LPSTR lpCmdLine,
             box4->GetPosition().y,
             box4->GetPosition().x + box4->GetSize().x,
             box4->GetPosition().y + box4->GetSize().y,
-            0xFF0000,
+            0x0000FF,
             true
         );
         DrawBox(
@@ -95,7 +102,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreInstance, LPSTR lpCmdLine,
             box5->GetPosition().y,
             box5->GetPosition().x + box5->GetSize().x,
             box5->GetPosition().y + box5->GetSize().y,
-            0xFF0000,
+            0x0000FF,
             true
         );
         DrawBox(
@@ -103,7 +110,7 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreInstance, LPSTR lpCmdLine,
             box6->GetPosition().y,
             box6->GetPosition().x + box6->GetSize().x,
             box6->GetPosition().y + box6->GetSize().y,
-            0xFF0000,
+            0x0000FF,
             true
         );
 
