@@ -144,11 +144,13 @@
     <ClCompile Include="Src\Collision\BoxCollider.cpp" />
     <ClCompile Include="Src\Collision\Collider.h" />
     <ClCompile Include="Src\Collision\CollisionManager.cpp" />
+    <ClCompile Include="Src\Collision\Vector2.h" />
     <ClCompile Include="Src\Main.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="Src\Collision\BoxCollider.h" />
     <ClInclude Include="Src\Collision\CollisionManager.h" />
+    <ClInclude Include="Src\Collision\Rigidbody.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

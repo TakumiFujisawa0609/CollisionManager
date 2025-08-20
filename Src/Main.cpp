@@ -1,125 +1,75 @@
-#include "DxLib.h"
-
-#include <memory>
-#include <iostream>
-
-#include "Collision/Collider.h"
 #include "Collision/CollisionManager.h"
-#include "Collision/BoxCollider.h"
+#include <DxLib.h>
+#include <memory>
 
-//定数(全て大文字で書く)
-//--------------------------------------
-//ゲームのウィンドウサイズ
-const int SCREEN_SIZE_X = 640;	//ゲームウィンドウの横サイズ
-const int SCREEN_SIZE_Y = 480;	//ゲームウィンドウの縦サイズ
-
-int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreInstance, LPSTR lpCmdLine, int nCmdShow)
+int WINAPI WinMain(HINSTANCE, HINSTANCE, LPSTR, int)
 {
-    //システム処理
-    //----------------------------------
-    SetWindowText("学籍番号_名前");						//ゲームウィンドウのタイトル
-    SetGraphMode(SCREEN_SIZE_X, SCREEN_SIZE_Y, 32);		//ゲームウィンドウのサイズと色モードを設定
-    ChangeWindowMode(true);								//ゲームウィンドウの表示方法（false：フルスクリーン）
-    if (DxLib_Init() == -1)								//DXライブラリの初期化処理
-    {
-        //DXライブラリの初期化失敗の為システム終了
-        return -1;
-    }
+    // DXライブラリ初期化
+    if (DxLib_Init() == -1) return -1;
 
-    //描画する画面を裏の画面に設定
-    SetDrawScreen(DX_SCREEN_BACK);
+    // 画像ロード（自分で差し替えてください）
+    int boxGraph = LoadGraph("Data/box.png");     // Box 用
+    int playerGraph = LoadGraph("Data/player.png"); // プレイヤー用
 
-    auto box1 = std::make_shared<BoxCollider>(Vector2{ 0, 0 }, Vector2{ 50, 50 }, PhysicsMode::Dynamic);
-    auto box2 = std::make_shared<BoxCollider>(Vector2{ 50, 50 }, Vector2{ 50, 50 }, PhysicsMode::Dynamic);
-    auto box3 = std::make_shared<BoxCollider>(Vector2{ 75, 50 }, Vector2{ 50, 50 }, PhysicsMode::Dynamic);
-    auto box4 = std::make_shared<BoxCollider>(Vector2{ 100, 100 }, Vector2{ 50, 50 }, PhysicsMode::Static);
-    auto box5 = std::make_shared<BoxCollider>(Vector2{ 100, 100 }, Vector2{ 50, 50 }, PhysicsMode::Static);
-    auto box6 = std::make_shared<BoxCollider>(Vector2{ 200, 200 }, Vector2{ 50, 50 }, PhysicsMode::Static);
+    // --- Collider + Rigidbody 設定 ---
+    auto box = std::make_shared<BoxCollider>(
+        Vector2{ 300, 300 }, Vector2{ 100, 100 }, PhysicsMode::Dynamic);
+    auto boxRB = std::make_shared<Rigidbody>(10.0f); // 重め
 
-    auto& manager = CollisionManager::Instance();
-    manager.AddCollider(box1);
-    manager.AddCollider(box2);
-    manager.AddCollider(box3);
-    manager.AddCollider(box4);
-    manager.AddCollider(box5);
-    manager.AddCollider(box6);
+    auto player = std::make_shared<BoxCollider>(
+        Vector2{ 100, 100 }, Vector2{ 30, 30 }, PhysicsMode::Dynamic);
+    auto playerRB = std::make_shared<Rigidbody>(1.0f); // 軽め
 
-    //ゲームループ
-    //----------------------------------
+    CollisionManager::Instance().AddCollider(box, boxRB);
+    CollisionManager::Instance().AddCollider(player, playerRB);
+
+    // --- メインループ ---
     while (ProcessMessage() == 0)
     {
-        Vector2 Ppos = box1->GetPosition();
+        // --- 入力 (WASD) ---
+        Vector2 p = player->GetPosition();
 
-        if (CheckHitKey(KEY_INPUT_W)) Ppos.y -= 5;
-        if (CheckHitKey(KEY_INPUT_S)) Ppos.y += 5;
-        if (CheckHitKey(KEY_INPUT_A)) Ppos.x -= 5;
-        if (CheckHitKey(KEY_INPUT_D)) Ppos.x += 5;
+        if (CheckHitKey(KEY_INPUT_W)) p.y -= 3.0f;
+        if (CheckHitKey(KEY_INPUT_S)) p.y += 3.0f;
+        if (CheckHitKey(KEY_INPUT_A)) p.x -= 3.0f;
+        if (CheckHitKey(KEY_INPUT_D)) p.x += 3.0f;
 
-        box1->SetPosition(Ppos);
+        player->SetPosition(p);
 
-        manager.Update();
+        // --- 衝突 & 物理Update ---
+        CollisionManager::Instance().Update();
+        boxRB->Update();
+        playerRB->Update();
 
-        //描画処理
-        //----------------------------------
-        ClearDrawScreen();					//描画する画面の内容を消去
+        // --- 画面描画 ---
+        ClearDrawScreen();
 
-        DrawBox(
-            box1->GetPosition().x,
-            box1->GetPosition().y,
-            box1->GetPosition().x + box1->GetSize().x,
-            box1->GetPosition().y + box1->GetSize().y,
-            0xFFFFFF,
-            true
+        // Box
+        Vector2 boxCenter = box->GetCenterPosition();
+        DrawRotaGraph(
+            static_cast<int>(boxCenter.x),
+            static_cast<int>(boxCenter.y),
+            1.0,
+            boxRB->GetRotation(),
+            boxGraph, TRUE
         );
 
-        DrawBox(
-            box2->GetPosition().x,
-            box2->GetPosition().y,
-            box2->GetPosition().x + box2->GetSize().x,
-            box2->GetPosition().y + box2->GetSize().y,
-            0x00FF00,
-            true
+        // Player
+        Vector2 playerCenter = player->GetCenterPosition();
+        DrawRotaGraph(
+            static_cast<int>(playerCenter.x),
+            static_cast<int>(playerCenter.y),
+            1.0,
+            playerRB->GetRotation(),
+            playerGraph, TRUE
         );
 
-        DrawBox(
-            box3->GetPosition().x,
-            box3->GetPosition().y,
-            box3->GetPosition().x + box3->GetSize().x,
-            box3->GetPosition().y + box3->GetSize().y,
-            0x00FF00,
-            true
-        );
-        DrawBox(
-            box4->GetPosition().x,
-            box4->GetPosition().y,
-            box4->GetPosition().x + box4->GetSize().x,
-            box4->GetPosition().y + box4->GetSize().y,
-            0x0000FF,
-            true
-        );
-        DrawBox(
-            box5->GetPosition().x,
-            box5->GetPosition().y,
-            box5->GetPosition().x + box5->GetSize().x,
-            box5->GetPosition().y + box5->GetSize().y,
-            0x0000FF,
-            true
-        );
-        DrawBox(
-            box6->GetPosition().x,
-            box6->GetPosition().y,
-            box6->GetPosition().x + box6->GetSize().x,
-            box6->GetPosition().y + box6->GetSize().y,
-            0x0000FF,
-            true
-        );
+        // FPSを安定させる場合
+        WaitTimer(16);
 
-        //裏の画面を表の画面に瞬間コピー
         ScreenFlip();
     }
 
-    //システム終了処理
-    //----------------------------------
-    DxLib_End();		//DXライブラリの終了処理
+    DxLib_End();
     return 0;
 }

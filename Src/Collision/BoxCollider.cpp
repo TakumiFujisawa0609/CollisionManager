@@ -1,16 +1,12 @@
 #include "BoxCollider.h"
 #include <algorithm>
-#include <cmath>
 
-bool BoxCollider::CheckCollision(const Collider& other) const
+bool BoxCollider::CheckCollision(const BoxCollider& other) const
 {
-    const BoxCollider* box = dynamic_cast<const BoxCollider*>(&other);
-    if (!box) return false;
-
     Vector2 aPos = pos_;
     Vector2 aSize = size_;
-    Vector2 bPos = box->GetPosition();
-    Vector2 bSize = box->GetSize();
+    Vector2 bPos = other.GetPosition();
+    Vector2 bSize = other.GetSize();
 
     return (aPos.x < bPos.x + bSize.x &&
         aPos.x + aSize.x > bPos.x &&
@@ -18,20 +14,10 @@ bool BoxCollider::CheckCollision(const Collider& other) const
         aPos.y + aSize.y > bPos.y);
 }
 
-// BoxCollider.cpp
-void BoxCollider::ResolveCollision(BoxCollider& other)
+CollisionInfo BoxCollider::ResolveCollision(BoxCollider& other)
 {
-    // 自分と相手のモード確認
-    bool aDynamic = (physicsMode_ == PhysicsMode::Dynamic);
-    bool bDynamic = (other.physicsMode_ == PhysicsMode::Dynamic);
+    CollisionInfo info{};
 
-    if (!aDynamic && !bDynamic)
-    {
-        // 両方Staticなら押し戻さない
-        return;
-    }
-
-    // 既存計算
     Vector2 aPos = pos_;
     Vector2 aSize = size_;
     Vector2 bPos = other.GetPosition();
@@ -50,47 +36,44 @@ void BoxCollider::ResolveCollision(BoxCollider& other)
     float overlapX = std::min(aMaxX, bMaxX) - std::max(aMinX, bMinX);
     float overlapY = std::min(aMaxY, bMaxY) - std::max(aMinY, bMinY);
 
-    // 軸を選ぶ
     if (overlapX < overlapY)
     {
-        if (aDynamic && bDynamic)
+        info.penetration = overlapX;
+
+        if (aPos.x < bPos.x)
         {
-            float half = overlapX * 0.5f;
-            if (aPos.x < bPos.x) { pos_.x -= half; other.pos_.x += half; }
-            else { pos_.x += half; other.pos_.x -= half; }
+            info.normal = Vector2{ -1, 0 };
+            info.contactPoint = Vector2{ aMaxX, (std::max(aMinY, bMinY) + std::min(aMaxY, bMaxY)) * 0.5f };
+            pos_.x -= overlapX * 0.5f;
+            other.pos_.x += overlapX * 0.5f;
         }
-        else if (aDynamic)
+        else
         {
-            float move = overlapX;
-            if (aPos.x < bPos.x) pos_.x -= move;
-            else                 pos_.x += move;
-        }
-        else if (bDynamic)
-        {
-            float move = overlapX;
-            if (bPos.x < aPos.x) other.pos_.x -= move;
-            else                 other.pos_.x += move;
+            info.normal = Vector2{ 1, 0 };
+            info.contactPoint = Vector2{ aMinX, (std::max(aMinY, bMinY) + std::min(aMaxY, bMaxY)) * 0.5f };
+            pos_.x += overlapX * 0.5f;
+            other.pos_.x -= overlapX * 0.5f;
         }
     }
     else
     {
-        if (aDynamic && bDynamic)
+        info.penetration = overlapY;
+
+        if (aPos.y < bPos.y)
         {
-            float half = overlapY * 0.5f;
-            if (aPos.y < bPos.y) { pos_.y -= half; other.pos_.y += half; }
-            else { pos_.y += half; other.pos_.y -= half; }
+            info.normal = Vector2{ 0, -1 };
+            info.contactPoint = Vector2{ (std::max(aMinX, bMinX) + std::min(aMaxX, bMaxX)) * 0.5f, aMaxY };
+            pos_.y -= overlapY * 0.5f;
+            other.pos_.y += overlapY * 0.5f;
         }
-        else if (aDynamic)
+        else
         {
-            float move = overlapY;
-            if (aPos.y < bPos.y) pos_.y -= move;
-            else                 pos_.y += move;
-        }
-        else if (bDynamic)
-        {
-            float move = overlapY;
-            if (bPos.y < aPos.y) other.pos_.y -= move;
-            else                 other.pos_.y += move;
+            info.normal = Vector2{ 0, 1 };
+            info.contactPoint = Vector2{ (std::max(aMinX, bMinX) + std::min(aMaxX, bMaxX)) * 0.5f, aMinY };
+            pos_.y += overlapY * 0.5f;
+            other.pos_.y -= overlapY * 0.5f;
         }
     }
+
+    return info;
 }

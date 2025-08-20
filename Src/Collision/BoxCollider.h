@@ -1,22 +1,37 @@
 #pragma once
-#include "Collider.h"
+#include "Vector2.h"
 
-class BoxCollider : public Collider
+enum class PhysicsMode
+{
+    Static,
+    Dynamic
+};
+
+struct CollisionInfo
+{
+    Vector2 contactPoint;
+    Vector2 normal;
+    float penetration;
+};
+
+class BoxCollider
 {
 public:
     BoxCollider(const Vector2& pos, const Vector2& size, PhysicsMode mode = PhysicsMode::Dynamic)
         : pos_(pos), size_(size), physicsMode_(mode) {}
 
-    bool CheckCollision(const Collider& other) const override;
-    Vector2 GetPosition() const override { return pos_; }
+    bool CheckCollision(const BoxCollider& other) const;
+
+    CollisionInfo ResolveCollision(BoxCollider& other);
+
+    Vector2 GetPosition() const { return pos_; }
+    void SetPosition(const Vector2& pos) { pos_ = pos; }
     Vector2 GetSize() const { return size_; }
-    void SetPosition(Vector2 pos) { pos_ = pos; }
+    PhysicsMode GetPhysicsMode() const { return physicsMode_; }
 
-    void ResolveCollision(BoxCollider& other);
-
-    PhysicsMode GetPhysicsMode() const override { return physicsMode_; }
-    void SetPhysicsMode(PhysicsMode mode) { physicsMode_ = mode; }
-
+    Vector2 GetCenterPosition() const {
+        return pos_ + size_ * 0.5f;
+    }
 private:
     Vector2 pos_;
     Vector2 size_;
